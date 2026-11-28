@@ -377,6 +377,13 @@ export default function DashboardPage() {
               >
                 Booking Requests
               </Link>
+
+              <Link
+  href="/dashboard/subscription"
+  className="inline-flex rounded-full border border-[#A47D52] px-6 py-3 text-sm font-medium text-[#A47D52] transition hover:bg-[#F2EEE6]"
+>
+  Manage Subscription
+</Link>
             </div>
           </section>
         )}
