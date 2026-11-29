@@ -67,7 +67,7 @@ function ServiceDetailsContent() {
 
       try {
         const response = await fetch(
-          `http://localhost:5001/api/services/${id}`
+          `https://wedplan-server-b3ex.onrender.com/api/services/${id}`
         );
 
         const result = await response.json();
@@ -127,7 +127,7 @@ function ServiceDetailsContent() {
 
     try {
       const response = await fetch(
-        "http://localhost:5001/api/bookings",
+        "https://wedplan-server-b3ex.onrender.com/api/bookings",
         {
           method: "POST",
           credentials: "include",

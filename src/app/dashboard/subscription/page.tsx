@@ -36,7 +36,7 @@ export default function SubscriptionPage() {
 
     try {
       const response = await fetch(
-        "http://localhost:5001/api/payments/checkout",
+        "https://wedplan-server-b3ex.onrender.com/api/payments/checkout",
         {
           method: "POST",
           credentials: "include",

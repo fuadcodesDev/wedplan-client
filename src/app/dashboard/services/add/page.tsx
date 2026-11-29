@@ -14,7 +14,7 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { uploadImage } from "@/lib/upload-image";
 
-const API_URL = "http://localhost:5001";
+const API_URL = "https://wedplan-server-b3ex.onrender.com";
 
 const categories = [
   "Photography & Videography",

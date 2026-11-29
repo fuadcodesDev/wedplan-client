@@ -24,7 +24,7 @@ type Service = {
   createdAt?: string;
 };
 
-const API = "http://localhost:5001/api/services";
+const API = "https://wedplan-server-b3ex.onrender.com/api/services";
 
 export default function ManageServicesPage() {
   const [services, setServices] = useState<Service[]>([]);

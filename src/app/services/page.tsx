@@ -61,7 +61,7 @@ export default function ServicesPage() {
         if (sort) params.set("sort", sort);
 
         const response = await fetch(
-          `http://localhost:5001/api/services?${params.toString()}`
+          `https://wedplan-server-b3ex.onrender.com/api/services?${params.toString()}`
         );
 
         const result = await response.json();

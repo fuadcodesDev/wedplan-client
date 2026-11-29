@@ -28,7 +28,7 @@ type Service = {
   isActive?: boolean;
 };
 
-const API_URL = "http://localhost:5001";
+const API_URL = "https://wedplan-server-b3ex.onrender.com";
 
 export default function VendorServicesPage() {
   const router = useRouter();

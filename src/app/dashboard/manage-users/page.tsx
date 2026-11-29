@@ -50,7 +50,7 @@ export default function ManageUsersPage() {
       });
 
       const response = await fetch(
-        `http://localhost:5001/api/admin/users?${params.toString()}`,
+        `https://wedplan-server-b3ex.onrender.com/api/admin/users?${params.toString()}`,
         { credentials: "include", cache: "no-store" }
       );
 
@@ -85,7 +85,7 @@ export default function ManageUsersPage() {
       setSelectedUser(null);
 
       const response = await fetch(
-        `http://localhost:5001/api/admin/users/${userId}`,
+        `https://wedplan-server-b3ex.onrender.com/api/admin/users/${userId}`,
         {
           credentials: "include",
           cache: "no-store",
@@ -121,7 +121,7 @@ export default function ManageUsersPage() {
       setError("");
 
       const response = await fetch(
-        `http://localhost:5001/api/admin/users/${user._id}/block`,
+        `https://wedplan-server-b3ex.onrender.com/api/admin/users/${user._id}/block`,
         {
           method: "PATCH",
           credentials: "include",

@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:5001";
+const API_URL = "https://wedplan-server-b3ex.onrender.com";
 
 export async function uploadImage(file: File): Promise<string> {
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];

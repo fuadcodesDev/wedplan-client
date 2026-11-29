@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
+  process.env.NEXT_PUBLIC_API_URL || "https://wedplan-server-b3ex.onrender.com";
 
 const categories = [
   { name: "Photography & Videography", icon: Camera },

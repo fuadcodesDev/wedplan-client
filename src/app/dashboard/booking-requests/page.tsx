@@ -59,7 +59,7 @@ export default function BookingRequestsPage() {
 
     try {
       const response = await fetch(
-        "http://localhost:5001/api/bookings/vendor/requests",
+        "https://wedplan-server-b3ex.onrender.com/api/bookings/vendor/requests",
         {
           credentials: "include",
           cache: "no-store",
@@ -103,7 +103,7 @@ export default function BookingRequestsPage() {
 
     try {
       const response = await fetch(
-        `http://localhost:5001/api/bookings/${bookingId}/status`,
+        `https://wedplan-server-b3ex.onrender.com/api/bookings/${bookingId}/status`,
         {
           method: "PATCH",
           credentials: "include",

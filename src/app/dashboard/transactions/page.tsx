@@ -73,7 +73,7 @@ export default function AdminTransactionsPage() {
       });
 
       const response = await fetch(
-        `http://localhost:5001/api/admin/transactions?${params}`,
+        `https://wedplan-server-b3ex.onrender.com/api/admin/transactions?${params}`,
         {
           credentials: "include",
           cache: "no-store",

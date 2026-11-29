@@ -93,7 +93,7 @@ export default function DashboardPage() {
 
       try {
         const response = await fetch(
-          "http://localhost:5001/api/bookings/customer/mine",
+          "https://wedplan-server-b3ex.onrender.com/api/bookings/customer/mine",
           {
             credentials: "include",
             cache: "no-store",
@@ -142,7 +142,7 @@ export default function DashboardPage() {
 
       try {
         const response = await fetch(
-          "http://localhost:5001/api/admin/stats",
+          "https://wedplan-server-b3ex.onrender.com/api/admin/stats",
           {
             credentials: "include",
             cache: "no-store",
