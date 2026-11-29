@@ -53,10 +53,15 @@ export default function ProfilePage() {
       return;
     }
 
+    if (!imageFile && !image) {
+      setError("Please select a profile picture.");
+      return;
+    }
+
     setSaving(true);
 
     try {
-      let imageUrl = image.trim();
+      let imageUrl = image;
 
       if (imageFile) {
         setUploading(true);
@@ -182,31 +187,12 @@ export default function ProfilePage() {
 
             <div>
               <label
-                htmlFor="image"
-                className="mb-2 block text-sm font-medium text-gray-700"
-              >
-                Profile Image URL
-              </label>
-              <input
-                id="image"
-                type="url"
-                value={image}
-                onChange={(e) => {
-                  setImage(e.target.value);
-                  setImageFile(null);
-                }}
-                placeholder="Paste your profile image URL"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-[#8B6B4A]"
-              />
-            </div>
-
-            <div>
-              <label
                 htmlFor="profileImageFile"
                 className="mb-2 block text-sm font-medium text-gray-700"
               >
-                Upload Profile Picture
+                Profile Picture
               </label>
+
               <input
                 id="profileImageFile"
                 type="file"
@@ -225,9 +211,11 @@ export default function ProfilePage() {
                 }}
                 className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm"
               />
+
               <p className="mt-1 text-xs text-gray-400">
-                JPG, PNG, or WebP. Maximum file size: 5 MB.
+                Choose an image from your device. JPG, PNG, or WebP, maximum 5 MB.
               </p>
+
               {imageFile && (
                 <p className="mt-2 text-sm text-[#526B57]">
                   Selected: {imageFile.name}
