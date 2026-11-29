@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import {
-  LayoutDashboard,
   UserRound,
   Store,
   CalendarDays,
@@ -19,8 +18,6 @@ import {
   PackageCheck,
   CreditCard,
   ArrowUpRight,
-  Settings,
-  Search,
 } from "lucide-react";
 
 type Booking = {
@@ -35,11 +32,26 @@ type DashboardStats = {
   rejected: number;
 };
 
+type AdminStats = {
+  totalUsers: number;
+  totalVendors: number;
+  totalCustomers: number;
+  pendingServices: number;
+  totalServices: number;
+  totalTransactions: number;
+};
+
 type SessionUser = {
   name: string;
   email: string;
   role?: string;
   subscriptionPlan?: string;
+};
+
+type AdminStatsResponse = {
+  success: boolean;
+  data: AdminStats;
+  message?: string;
 };
 
 export default function DashboardPage() {
@@ -56,15 +68,22 @@ export default function DashboardPage() {
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [bookingError, setBookingError] = useState("");
 
+  const [adminStatsValues, setAdminStatsValues] =
+    useState<AdminStats | null>(null);
+  const [adminStatsLoading, setAdminStatsLoading] = useState(false);
+  const [adminStatsError, setAdminStatsError] = useState("");
+
   const user = session?.user as SessionUser | undefined;
   const role = user?.role || "customer";
 
+  // Redirect users who are not signed in.
   useEffect(() => {
     if (!isPending && !session) {
       router.replace("/sign-in?redirect=/dashboard");
     }
   }, [isPending, session, router]);
 
+  // Load customer booking statistics.
   useEffect(() => {
     if (!session || role !== "customer") return;
 
@@ -91,9 +110,15 @@ export default function DashboardPage() {
 
         setStats({
           total: bookings.length,
-          pending: bookings.filter((booking) => booking.status === "pending").length,
-          accepted: bookings.filter((booking) => booking.status === "accepted").length,
-          rejected: bookings.filter((booking) => booking.status === "rejected").length,
+          pending: bookings.filter(
+            (booking) => booking.status === "pending"
+          ).length,
+          accepted: bookings.filter(
+            (booking) => booking.status === "accepted"
+          ).length,
+          rejected: bookings.filter(
+            (booking) => booking.status === "rejected"
+          ).length,
         });
       } catch (error) {
         setBookingError(
@@ -107,10 +132,52 @@ export default function DashboardPage() {
     fetchBookings();
   }, [session, role]);
 
+  // Load administrator statistics.
+  useEffect(() => {
+    if (!session || role !== "admin") return;
+
+    const fetchAdminStats = async () => {
+      setAdminStatsLoading(true);
+      setAdminStatsError("");
+
+      try {
+        const response = await fetch(
+          "http://localhost:5001/api/admin/stats",
+          {
+            credentials: "include",
+            cache: "no-store",
+          }
+        );
+
+        const result: AdminStatsResponse = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(
+            result.message || "Could not load admin statistics"
+          );
+        }
+
+        setAdminStatsValues(result.data);
+      } catch (error) {
+        setAdminStatsError(
+          error instanceof Error
+            ? error.message
+            : "Could not load admin statistics"
+        );
+      } finally {
+        setAdminStatsLoading(false);
+      }
+    };
+
+    fetchAdminStats();
+  }, [session, role]);
+
   if (isPending || !session || !user) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#FAF9F6]">
-        <p className="text-sm text-gray-500">Loading your dashboard...</p>
+        <p className="text-sm text-gray-500">
+          Loading your dashboard...
+        </p>
       </main>
     );
   }
@@ -138,7 +205,8 @@ export default function DashboardPage() {
     },
     admin: {
       title: "Admin Dashboard",
-      description: "Oversee users, wedding services, and platform activity.",
+      description:
+        "Oversee users, wedding services, and platform activity.",
       icon: ShieldCheck,
       sections: [
         "Manage users",
@@ -175,33 +243,44 @@ export default function DashboardPage() {
     { title: "Rejected", value: stats.rejected, icon: XCircle },
   ];
 
-  const adminStats = [
+  const adminStats: {
+    key: keyof AdminStats;
+    title: string;
+    description: string;
+    icon: typeof Users;
+  }[] = [
     {
+      key: "totalUsers",
       title: "Total Users",
       description: "Registered platform accounts",
       icon: Users,
     },
     {
+      key: "totalVendors",
       title: "Total Vendors",
       description: "Wedding service providers",
       icon: Store,
     },
     {
+      key: "totalCustomers",
       title: "Total Customers",
       description: "Customers using WedPlan",
       icon: UserRound,
     },
     {
+      key: "pendingServices",
       title: "Pending Services",
       description: "Services awaiting review",
       icon: Clock,
     },
     {
+      key: "totalServices",
       title: "Total Services",
       description: "Services submitted to the platform",
       icon: PackageCheck,
     },
     {
+      key: "totalTransactions",
       title: "Transactions",
       description: "Platform payment records",
       icon: CreditCard,
@@ -266,7 +345,9 @@ export default function DashboardPage() {
                 </p>
               )}
 
-              <p className="text-sm text-gray-500">Email: {user.email}</p>
+              <p className="text-sm text-gray-500">
+                Email: {user.email}
+              </p>
             </div>
           </div>
 
@@ -312,7 +393,9 @@ export default function DashboardPage() {
                     className="rounded-2xl border border-[#EAE7DF] bg-white p-5 shadow-sm"
                   >
                     <div className="flex items-center justify-between">
-                      <p className="text-sm text-gray-500">{item.title}</p>
+                      <p className="text-sm text-gray-500">
+                        {item.title}
+                      </p>
                       <div className="rounded-xl bg-[#F2EEE6] p-2 text-[#A47D52]">
                         <Icon size={21} />
                       </div>
@@ -332,7 +415,8 @@ export default function DashboardPage() {
               </h3>
 
               <p className="mt-2 text-sm text-gray-500">
-                View your booking details, track requests, and cancel pending bookings.
+                View your booking details, track requests, and cancel
+                pending bookings.
               </p>
 
               <Link
@@ -353,7 +437,8 @@ export default function DashboardPage() {
             </h2>
 
             <p className="mt-2 text-sm text-gray-500">
-              Add new wedding services or manage the services you already offer.
+              Add new wedding services or manage the services you
+              already offer.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -379,11 +464,11 @@ export default function DashboardPage() {
               </Link>
 
               <Link
-  href="/dashboard/subscription"
-  className="inline-flex rounded-full border border-[#A47D52] px-6 py-3 text-sm font-medium text-[#A47D52] transition hover:bg-[#F2EEE6]"
->
-  Manage Subscription
-</Link>
+                href="/dashboard/subscription"
+                className="inline-flex rounded-full border border-[#A47D52] px-6 py-3 text-sm font-medium text-[#A47D52] transition hover:bg-[#F2EEE6]"
+              >
+                Manage Subscription
+              </Link>
             </div>
           </section>
         )}
@@ -408,8 +493,8 @@ export default function DashboardPage() {
 
                 <p className="mt-3 text-sm leading-6 text-white/70 sm:text-base">
                   Manage your wedding planning platform from one place.
-                  Review service submissions, oversee accounts, and monitor
-                  platform activity.
+                  Review service submissions, oversee accounts, and
+                  monitor platform activity.
                 </p>
               </div>
 
@@ -427,17 +512,27 @@ export default function DashboardPage() {
                   Overview Statistics
                 </h2>
                 <p className="mt-1 text-sm text-gray-500">
-                  These statistics will be connected to the admin API next.
+                  Live statistics from the WedPlan database.
                 </p>
               </div>
+
+              {adminStatsError && (
+                <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                  {adminStatsError}
+                </div>
+              )}
 
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {adminStats.map((item) => {
                   const Icon = item.icon;
 
+                  const value = adminStatsValues
+                    ? adminStatsValues[item.key]
+                    : null;
+
                   return (
                     <div
-                      key={item.title}
+                      key={item.key}
                       className="rounded-2xl border border-[#EAE7DF] bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
                     >
                       <div className="flex items-start justify-between">
@@ -446,7 +541,11 @@ export default function DashboardPage() {
                             {item.title}
                           </p>
                           <p className="mt-3 text-3xl font-semibold text-[#303B32]">
-                            —
+                            {adminStatsLoading
+                              ? "..."
+                              : value !== null
+                                ? value.toLocaleString()
+                                : "—"}
                           </p>
                         </div>
 
@@ -478,57 +577,64 @@ export default function DashboardPage() {
                 </p>
               </div>
 
-              
-<div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-  <Link
-    href="/dashboard/manage-users"
-    className="rounded-2xl border border-[#EAE7DF] bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-  >
-    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F2EEE6] text-[#A47D52]">
-      <Users size={23} />
-    </div>
-    <h3 className="mt-5 font-semibold text-[#303B32]">Manage Users</h3>
-    <p className="mt-2 text-sm leading-6 text-gray-500">
-      View customer and vendor accounts, search users, and manage account access.
-    </p>
-    <div className="mt-5 flex items-center gap-2 text-xs font-medium text-[#A47D52]">
-      Open workspace <ArrowUpRight size={15} />
-    </div>
-  </Link>
+              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                <Link
+                  href="/dashboard/manage-users"
+                  className="rounded-2xl border border-[#EAE7DF] bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                >
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F2EEE6] text-[#A47D52]">
+                    <Users size={23} />
+                  </div>
+                  <h3 className="mt-5 font-semibold text-[#303B32]">
+                    Manage Users
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-gray-500">
+                    View customer and vendor accounts, search users,
+                    and manage account access.
+                  </p>
+                  <div className="mt-5 flex items-center gap-2 text-xs font-medium text-[#A47D52]">
+                    Open workspace <ArrowUpRight size={15} />
+                  </div>
+                </Link>
 
-  <Link
-    href="/dashboard/manage-services"
-    className="rounded-2xl border border-[#EAE7DF] bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-  >
-    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F2EEE6] text-[#A47D52]">
-      <PackageCheck size={23} />
-    </div>
-    <h3 className="mt-5 font-semibold text-[#303B32]">Manage Services</h3>
-    <p className="mt-2 text-sm leading-6 text-gray-500">
-      Review vendor submissions, approve or reject services, and manage published listings.
-    </p>
-    <div className="mt-5 flex items-center gap-2 text-xs font-medium text-[#A47D52]">
-      Open workspace <ArrowUpRight size={15} />
-    </div>
-  </Link>
+                <Link
+                  href="/dashboard/manage-services"
+                  className="rounded-2xl border border-[#EAE7DF] bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                >
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F2EEE6] text-[#A47D52]">
+                    <PackageCheck size={23} />
+                  </div>
+                  <h3 className="mt-5 font-semibold text-[#303B32]">
+                    Manage Services
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-gray-500">
+                    Review vendor submissions, approve or reject
+                    services, and manage published listings.
+                  </p>
+                  <div className="mt-5 flex items-center gap-2 text-xs font-medium text-[#A47D52]">
+                    Open workspace <ArrowUpRight size={15} />
+                  </div>
+                </Link>
 
-  <Link
-    href="/dashboard/transactions"
-    className="rounded-2xl border border-[#EAE7DF] bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-  >
-    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F2EEE6] text-[#A47D52]">
-      <CreditCard size={23} />
-    </div>
-    <h3 className="mt-5 font-semibold text-[#303B32]">Transactions</h3>
-    <p className="mt-2 text-sm leading-6 text-gray-500">
-      Review payment records and monitor vendor subscription transactions.
-    </p>
-    <div className="mt-5 flex items-center gap-2 text-xs font-medium text-[#A47D52]">
-      Open workspace <ArrowUpRight size={15} />
-    </div>
-  </Link>
-</div>
-
+                <Link
+                  href="/dashboard/transactions"
+                  className="rounded-2xl border border-[#EAE7DF] bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                >
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F2EEE6] text-[#A47D52]">
+                    <CreditCard size={23} />
+                  </div>
+                  <h3 className="mt-5 font-semibold text-[#303B32]">
+                    Transactions
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-gray-500">
+                    Review payment records and monitor vendor
+                    subscription transactions.
+                  </p>
+                  <div className="mt-5 flex items-center gap-2 text-xs font-medium text-[#A47D52]">
+                    Open workspace <ArrowUpRight size={15} />
+                  </div>
+                </Link>
+              </div>
             </section>
 
             {/* Admin account information */}
@@ -541,7 +647,9 @@ export default function DashboardPage() {
                   <h2 className="mt-1 font-semibold text-[#303B32]">
                     Administrator Account
                   </h2>
-                  <p className="mt-2 text-sm text-gray-500">{user.email}</p>
+                  <p className="mt-2 text-sm text-gray-500">
+                    {user.email}
+                  </p>
                 </div>
 
                 <Link

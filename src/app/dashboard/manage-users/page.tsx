@@ -8,6 +8,8 @@ import {
   ShieldCheck,
   ShieldBan,
   RefreshCw,
+  Eye,
+  X,
 } from "lucide-react";
 
 type AdminUser = {
@@ -30,6 +32,10 @@ export default function ManageUsersPage() {
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState("");
 
+  const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState("");
+
   const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
@@ -45,12 +51,12 @@ export default function ManageUsersPage() {
 
       const response = await fetch(
         `http://localhost:5001/api/admin/users?${params.toString()}`,
-        { credentials: "include" }
+        { credentials: "include", cache: "no-store" }
       );
 
       const result = await response.json();
 
-      if (!response.ok) {
+      if (!response.ok || !result.success) {
         throw new Error(result.message || "Failed to load users");
       }
 
@@ -71,6 +77,36 @@ export default function ManageUsersPage() {
 
     return () => clearTimeout(timer);
   }, [fetchUsers]);
+
+  const viewUserDetails = async (userId: string) => {
+    try {
+      setDetailsLoading(true);
+      setDetailsError("");
+      setSelectedUser(null);
+
+      const response = await fetch(
+        `http://localhost:5001/api/admin/users/${userId}`,
+        {
+          credentials: "include",
+          cache: "no-store",
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Could not load user details");
+      }
+
+      setSelectedUser(result.data);
+    } catch (err) {
+      setDetailsError(
+        err instanceof Error ? err.message : "Could not load user details"
+      );
+    } finally {
+      setDetailsLoading(false);
+    }
+  };
 
   const toggleBlock = async (user: AdminUser) => {
     const nextBlocked = !user.isBlocked;
@@ -96,8 +132,15 @@ export default function ManageUsersPage() {
 
       const result = await response.json();
 
-      if (!response.ok) {
+      if (!response.ok || !result.success) {
         throw new Error(result.message || `Could not ${action} user`);
+      }
+
+      if (selectedUser?._id === user._id) {
+        setSelectedUser({
+          ...selectedUser,
+          isBlocked: nextBlocked,
+        });
       }
 
       await fetchUsers();
@@ -108,6 +151,22 @@ export default function ManageUsersPage() {
     } finally {
       setUpdatingId("");
     }
+  };
+
+  const formatDate = (date?: string) => {
+    if (!date) return "Not available";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Not available";
+    }
+
+    return parsedDate.toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
   };
 
   return (
@@ -262,6 +321,14 @@ export default function ManageUsersPage() {
                     {user.isBlocked ? "Blocked" : "Active"}
                   </span>
 
+                  <button
+                    onClick={() => viewUserDetails(user._id)}
+                    className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
+                  >
+                    <Eye size={15} />
+                    View Details
+                  </button>
+
                   {user.role !== "admin" && (
                     <button
                       disabled={updatingId === user._id}
@@ -290,6 +357,130 @@ export default function ManageUsersPage() {
           </div>
         )}
       </section>
+
+      {(detailsLoading || detailsError || selectedUser) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="user-details-title"
+            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <h2
+                id="user-details-title"
+                className="font-serif text-2xl font-semibold text-[#354137]"
+              >
+                User Details
+              </h2>
+              <button
+                onClick={() => {
+                  setSelectedUser(null);
+                  setDetailsError("");
+                }}
+                aria-label="Close user details"
+                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {detailsLoading ? (
+              <p className="py-12 text-center text-sm text-gray-500">
+                Loading user details...
+              </p>
+            ) : detailsError ? (
+              <p className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+                {detailsError}
+              </p>
+            ) : selectedUser ? (
+              <div className="mt-6 space-y-5">
+                <div className="flex items-center gap-4">
+                  {selectedUser.image ? (
+                    <img
+                      src={selectedUser.image}
+                      alt=""
+                      className="h-16 w-16 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#f5f0e8] text-xl font-semibold text-[#80613d]">
+                      {(selectedUser.name || selectedUser.email)
+                        .charAt(0)
+                        .toUpperCase()}
+                    </div>
+                  )}
+
+                  <div className="min-w-0">
+                    <h3 className="text-lg font-semibold text-[#354137]">
+                      {selectedUser.name || "Unnamed user"}
+                    </h3>
+                    <p className="break-all text-sm text-gray-500">
+                      {selectedUser.email}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="divide-y divide-gray-100 rounded-xl border border-gray-100 px-4">
+                  <div className="flex justify-between gap-4 py-3 text-sm">
+                    <span className="text-gray-500">Role</span>
+                    <span className="font-medium capitalize text-[#354137]">
+                      {selectedUser.role}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-3 text-sm">
+                    <span className="text-gray-500">Subscription</span>
+                    <span className="font-medium capitalize text-[#354137]">
+                      {selectedUser.subscriptionPlan || "Free"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-3 text-sm">
+                    <span className="text-gray-500">Account status</span>
+                    <span
+                      className={`font-medium ${
+                        selectedUser.isBlocked
+                          ? "text-red-600"
+                          : "text-green-700"
+                      }`}
+                    >
+                      {selectedUser.isBlocked ? "Blocked" : "Active"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-3 text-sm">
+                    <span className="text-gray-500">Registered</span>
+                    <span className="text-right font-medium text-[#354137]">
+                      {formatDate(selectedUser.createdAt)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-3 text-sm">
+                    <span className="text-gray-500">User ID</span>
+                    <span className="max-w-[60%] break-all text-right text-xs text-gray-500">
+                      {selectedUser._id}
+                    </span>
+                  </div>
+                </div>
+
+                {selectedUser.role !== "admin" && (
+                  <button
+                    disabled={updatingId === selectedUser._id}
+                    onClick={() => toggleBlock(selectedUser)}
+                    className={`w-full rounded-xl px-4 py-3 text-sm font-medium disabled:opacity-50 ${
+                      selectedUser.isBlocked
+                        ? "bg-green-50 text-green-700 hover:bg-green-100"
+                        : "bg-red-50 text-red-700 hover:bg-red-100"
+                    }`}
+                  >
+                    {updatingId === selectedUser._id
+                      ? "Updating..."
+                      : selectedUser.isBlocked
+                        ? "Unblock this user"
+                        : "Block this user"}
+                  </button>
+                )}
+              </div>
+            ) : null}
+          </section>
+        </div>
+      )}
     </main>
   );
 }
