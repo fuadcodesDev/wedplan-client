@@ -20,6 +20,9 @@ import {
   Star,
 } from "lucide-react";
 
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
+
 const categories = [
   { name: "Photography & Videography", icon: Camera },
   { name: "Wedding Venues", icon: MapPin },
@@ -51,16 +54,20 @@ export default function Home() {
         setServiceError("");
 
         const response = await fetch(
-          "http://localhost:5001/api/services?limit=6&page=1"
+          `${API_URL}/api/services?limit=6&page=1`
         );
 
         const result = await response.json();
 
         if (!response.ok || !result.success) {
-          throw new Error(result.message || "Could not load featured services");
+          throw new Error(
+            result.message || "Could not load featured services"
+          );
         }
 
-        setFeaturedServices(result.data.slice(0, 6));
+        setFeaturedServices(
+          Array.isArray(result.data) ? result.data.slice(0, 6) : []
+        );
       } catch (error) {
         setServiceError(
           error instanceof Error
@@ -77,6 +84,41 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-[#FAF9F6] text-[#303B32]">
+      <style jsx global>{`
+        @keyframes wedplan-fade-up {
+          from {
+            opacity: 0;
+            transform: translateY(24px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .wedplan-animate {
+          animation: wedplan-fade-up 0.7s ease-out both;
+        }
+
+        .wedplan-delay-1 {
+          animation-delay: 0.15s;
+        }
+
+        .wedplan-delay-2 {
+          animation-delay: 0.3s;
+        }
+
+        .wedplan-delay-3 {
+          animation-delay: 0.45s;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .wedplan-animate {
+            animation: none;
+          }
+        }
+      `}</style>
+
       <Navbar />
 
       {/* Hero Section */}
@@ -90,7 +132,7 @@ export default function Home() {
         />
 
         <div className="relative mx-auto w-full max-w-7xl px-5 py-24 sm:px-8 lg:px-12">
-          <div className="max-w-2xl text-white">
+          <div className="max-w-2xl text-white wedplan-animate">
             <p className="mb-6 text-xs font-semibold uppercase tracking-[0.3em] text-[#E6D1AE] sm:text-sm">
               Your story. Your day. Your way.
             </p>
@@ -125,18 +167,20 @@ export default function Home() {
 
       {/* Introduction */}
       <section className="mx-auto max-w-7xl px-5 py-16 text-center sm:px-8 sm:py-24 lg:px-12">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#A47D52]">
-          Welcome to WedPlan
-        </p>
+        <div className="wedplan-animate">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#A47D52]">
+            Welcome to WedPlan
+          </p>
 
-        <h2 className="mx-auto mt-4 max-w-2xl text-3xl font-semibold leading-tight sm:text-4xl lg:text-5xl">
-          Every beautiful wedding starts with a little planning.
-        </h2>
+          <h2 className="mx-auto mt-4 max-w-2xl text-3xl font-semibold leading-tight sm:text-4xl lg:text-5xl">
+            Every beautiful wedding starts with a little planning.
+          </h2>
 
-        <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-[#777B72] sm:text-base">
-          From finding the perfect venue to choosing the right photographer,
-          we make it easier to plan a celebration that feels like you.
-        </p>
+          <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-[#777B72] sm:text-base">
+            From finding the perfect venue to choosing the right photographer,
+            we make it easier to plan a celebration that feels like you.
+          </p>
+        </div>
       </section>
 
       {/* Categories */}
@@ -145,7 +189,7 @@ export default function Home() {
         className="bg-[#F0EFE8] px-5 py-16 sm:px-8 sm:py-20 lg:px-12"
       >
         <div className="mx-auto max-w-7xl">
-          <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end wedplan-animate">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#A47D52]">
                 Find what you need
@@ -165,14 +209,15 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {categories.map((category) => {
+            {categories.map((category, index) => {
               const Icon = category.icon;
 
               return (
                 <Link
                   href="/services"
                   key={category.name}
-                  className="group flex min-h-36 flex-col items-center justify-center rounded-2xl border border-[#E5E2D9] bg-[#FAF9F6] p-4 text-center transition duration-300 hover:-translate-y-1 hover:border-[#A47D52] hover:shadow-lg"
+                  style={{ animationDelay: `${index * 0.1}s` }}
+                  className="wedplan-animate group flex min-h-36 flex-col items-center justify-center rounded-2xl border border-[#E5E2D9] bg-[#FAF9F6] p-4 text-center transition duration-300 hover:-translate-y-1 hover:border-[#A47D52] hover:shadow-lg"
                 >
                   <div className="mb-4 rounded-full bg-[#E9EDE5] p-4 text-[#526B57] transition group-hover:bg-[#526B57] group-hover:text-white">
                     <Icon size={24} strokeWidth={1.6} />
@@ -190,7 +235,7 @@ export default function Home() {
 
       {/* Featured Services */}
       <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-24 lg:px-12">
-        <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end wedplan-animate">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#A47D52]">
               Handpicked for you
@@ -228,10 +273,14 @@ export default function Home() {
           </div>
         ) : featuredServices.length === 0 ? (
           <div className="rounded-2xl border border-[#EAE7DF] bg-white p-12 text-center">
-            <h3 className="text-xl font-semibold">No featured services yet</h3>
+            <h3 className="text-xl font-semibold">
+              No featured services yet
+            </h3>
+
             <p className="mt-2 text-sm text-[#777B72]">
               Approved wedding services will appear here.
             </p>
+
             <Link
               href="/services"
               className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#526B57]"
@@ -241,12 +290,13 @@ export default function Home() {
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {featuredServices.map((service) => (
+            {featuredServices.map((service, index) => (
               <article
                 key={service._id}
-                className="group overflow-hidden rounded-2xl border border-[#EAE7DF] bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+                style={{ animationDelay: `${index * 0.1}s` }}
+                className="wedplan-animate group overflow-hidden rounded-2xl border border-[#EAE7DF] bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl"
               >
-                <div className="h-56 overflow-hidden bg-[#EEECE5]">
+                <div className="aspect-[16/9] w-full overflow-hidden bg-[#EEECE5]">
                   {service.images?.[0] ? (
                     <img
                       src={service.images[0]}
@@ -275,7 +325,9 @@ export default function Home() {
 
                   <div className="mt-5 flex items-center justify-between border-t border-[#EEECE5] pt-4">
                     <div>
-                      <p className="text-xs text-[#85877F]">Starting from</p>
+                      <p className="text-xs text-[#85877F]">
+                        Starting from
+                      </p>
 
                       <p className="mt-1 font-semibold text-[#526B57]">
                         ৳{service.price.toLocaleString("en-BD")}
@@ -303,7 +355,7 @@ export default function Home() {
         className="bg-[#526B57] px-5 py-16 text-white sm:px-8 sm:py-24 lg:px-12"
       >
         <div className="mx-auto max-w-7xl">
-          <div className="mx-auto mb-14 max-w-2xl text-center">
+          <div className="mx-auto mb-14 max-w-2xl text-center wedplan-animate">
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#E8D5B8]">
               Why WedPlan
             </p>
@@ -319,7 +371,7 @@ export default function Home() {
           </div>
 
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="text-center">
+            <div className="text-center wedplan-animate">
               <Heart className="mx-auto text-[#E8D5B8]" size={32} />
 
               <h3 className="mt-5 text-lg font-semibold">
@@ -331,7 +383,7 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="text-center">
+            <div className="text-center wedplan-animate wedplan-delay-1">
               <ShieldCheck className="mx-auto text-[#E8D5B8]" size={32} />
 
               <h3 className="mt-5 text-lg font-semibold">
@@ -343,7 +395,7 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="text-center">
+            <div className="text-center wedplan-animate wedplan-delay-2">
               <CalendarCheck className="mx-auto text-[#E8D5B8]" size={32} />
 
               <h3 className="mt-5 text-lg font-semibold">
@@ -355,7 +407,7 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="text-center">
+            <div className="text-center wedplan-animate wedplan-delay-3">
               <Star className="mx-auto text-[#E8D5B8]" size={32} />
 
               <h3 className="mt-5 text-lg font-semibold">
@@ -372,7 +424,7 @@ export default function Home() {
 
       {/* Call to Action */}
       <section className="px-5 py-20 sm:px-8 sm:py-28">
-        <div className="mx-auto max-w-4xl rounded-3xl bg-[#EEE8DC] px-6 py-14 text-center sm:px-12">
+        <div className="mx-auto max-w-4xl rounded-3xl bg-[#EEE8DC] px-6 py-14 text-center wedplan-animate sm:px-12">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#A47D52]">
             Your special day begins here
           </p>
