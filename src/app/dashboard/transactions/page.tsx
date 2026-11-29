@@ -16,23 +16,42 @@ type Transaction = {
   _id: string;
   transactionId?: string;
   stripeSessionId?: string;
+  stripeSubscriptionId?: string;
+  vendorId?: string;
+  vendorName?: string;
+  vendorEmail?: string;
   userEmail?: string;
   customerEmail?: string;
+  plan?: string;
   amount?: number;
   currency?: string;
   status?: string;
   createdAt?: string;
 };
 
-const money = (amount?: number, currency = "BDT") => {
-  if (typeof amount !== "number") return "—";
-
-  return new Intl.NumberFormat("en-BD", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-    maximumFractionDigits: 2,
-  }).format(amount);
+type TransactionResponse = {
+  success?: boolean;
+  data?: Transaction[] | { transactions?: Transaction[] };
+  message?: string;
 };
+
+const money = (amount?: number, currency = "BDT") => {
+  if (typeof amount !== "number" || !Number.isFinite(amount)) {
+    return "—";
+  }
+
+  try {
+    return new Intl.NumberFormat("en-BD", {
+      style: "currency",
+      currency: currency.toUpperCase(),
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return `${amount.toFixed(2)} ${currency.toUpperCase()}`;
+  }
+};
+
+const successfulStatuses = ["successful"];
 
 export default function AdminTransactionsPage() {
   const [items, setItems] = useState<Transaction[]>([]);
@@ -55,19 +74,34 @@ export default function AdminTransactionsPage() {
 
       const response = await fetch(
         `http://localhost:5001/api/admin/transactions?${params}`,
-        { credentials: "include" }
+        {
+          credentials: "include",
+          cache: "no-store",
+        }
       );
 
-      const result = await response.json();
+      const result: TransactionResponse = await response.json();
 
-      if (!response.ok) {
-        throw new Error(result.message || "Failed to load transactions");
+      if (!response.ok || result.success === false) {
+        throw new Error(
+          result.message || "Failed to load transactions"
+        );
       }
 
-      setItems(result.data || []);
+      const data = result.data;
+
+      if (Array.isArray(data)) {
+        setItems(data);
+      } else if (data && Array.isArray(data.transactions)) {
+        setItems(data.transactions);
+      } else {
+        setItems([]);
+      }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Something went wrong"
+        err instanceof Error
+          ? err.message
+          : "Something went wrong"
       );
     } finally {
       setLoading(false);
@@ -75,14 +109,15 @@ export default function AdminTransactionsPage() {
   }, [search, status]);
 
   useEffect(() => {
-    const timer = setTimeout(fetchTransactions, 300);
+    const timer = setTimeout(() => {
+      fetchTransactions();
+    }, 300);
+
     return () => clearTimeout(timer);
   }, [fetchTransactions]);
 
-  const successful = items.filter(
-    (item) => item.status?.toLowerCase() === "completed" ||
-      item.status?.toLowerCase() === "success" ||
-      item.status?.toLowerCase() === "succeeded"
+  const successful = items.filter((item) =>
+    successfulStatuses.includes(item.status?.toLowerCase() || "")
   ).length;
 
   const pending = items.filter(
@@ -96,7 +131,7 @@ export default function AdminTransactionsPage() {
   const statusStyle = (value?: string) => {
     const normalized = value?.toLowerCase();
 
-    if (["completed", "success", "succeeded"].includes(normalized || "")) {
+    if (normalized === "successful") {
       return "bg-green-50 text-green-700";
     }
 
@@ -104,7 +139,7 @@ export default function AdminTransactionsPage() {
       return "bg-amber-50 text-amber-700";
     }
 
-    if (["failed", "cancelled", "canceled"].includes(normalized || "")) {
+    if (normalized === "failed") {
       return "bg-red-50 text-red-700";
     }
 
@@ -113,18 +148,22 @@ export default function AdminTransactionsPage() {
 
   return (
     <main className="space-y-8">
+      {/* Page heading */}
       <div>
         <p className="text-sm font-medium uppercase tracking-[0.2em] text-[#ad8652]">
           Administration
         </p>
+
         <h1 className="mt-2 font-serif text-3xl font-semibold text-[#354137]">
           Transactions
         </h1>
+
         <p className="mt-2 text-sm text-gray-500">
           Monitor payment records and subscription transactions.
         </p>
       </div>
 
+      {/* Transaction statistics */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {[
           {
@@ -157,8 +196,12 @@ export default function AdminTransactionsPage() {
                 <div className={`rounded-xl p-3 ${stat.color}`}>
                   <Icon size={21} />
                 </div>
+
                 <div>
-                  <p className="text-sm text-gray-500">{stat.label}</p>
+                  <p className="text-sm text-gray-500">
+                    {stat.label}
+                  </p>
+
                   <p className="text-2xl font-semibold text-[#354137]">
                     {stat.value}
                   </p>
@@ -169,6 +212,7 @@ export default function AdminTransactionsPage() {
         })}
       </div>
 
+      {/* Search and transaction history */}
       <section className="rounded-2xl border border-[#e9e3d9] bg-white p-5">
         <div className="grid gap-3 md:grid-cols-[1fr_200px]">
           <div className="relative">
@@ -176,10 +220,11 @@ export default function AdminTransactionsPage() {
               size={18}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
             />
+
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search email or transaction ID..."
+              placeholder="Search vendor, email or transaction ID..."
               className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-4 text-sm outline-none focus:border-[#ad8652]"
             />
           </div>
@@ -190,16 +235,13 @@ export default function AdminTransactionsPage() {
             className="rounded-xl border border-gray-200 px-3 py-3 text-sm outline-none focus:border-[#ad8652]"
           >
             <option value="all">All statuses</option>
-            <option value="completed">Completed</option>
-            <option value="success">Success</option>
-            <option value="pending">Pending</option>
+            <option value="successful">Successful</option>
             <option value="failed">Failed</option>
-            <option value="cancelled">Cancelled</option>
           </select>
         </div>
 
         {error && (
-          <div className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+          <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             {error}
           </div>
         )}
@@ -211,9 +253,13 @@ export default function AdminTransactionsPage() {
 
           <button
             onClick={fetchTransactions}
-            className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
+            disabled={loading}
+            className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <RefreshCw size={15} />
+            <RefreshCw
+              size={15}
+              className={loading ? "animate-spin" : ""}
+            />
             Refresh
           </button>
         </div>
@@ -224,10 +270,15 @@ export default function AdminTransactionsPage() {
           </div>
         ) : items.length === 0 ? (
           <div className="py-16 text-center">
-            <CreditCard className="mx-auto mb-3 text-gray-300" size={32} />
+            <CreditCard
+              className="mx-auto mb-3 text-gray-300"
+              size={32}
+            />
+
             <p className="font-medium text-gray-600">
               No transactions found
             </p>
+
             <p className="mt-1 text-sm text-gray-400">
               Payment records will appear here when available.
             </p>
@@ -235,7 +286,10 @@ export default function AdminTransactionsPage() {
         ) : (
           <div className="mt-5 space-y-3">
             {items.map((item) => {
-              const email = item.userEmail || item.customerEmail || "Unknown";
+              const email =
+                item.userEmail ||
+                item.customerEmail ||
+                "Unknown";
 
               return (
                 <div
@@ -246,11 +300,28 @@ export default function AdminTransactionsPage() {
                     <p className="truncate font-medium text-[#354137]">
                       {email}
                     </p>
+
                     <p className="mt-1 break-all text-xs text-gray-400">
                       {item.transactionId ||
                         item.stripeSessionId ||
                         item._id}
                     </p>
+
+                    <p className="mt-1 text-xs text-gray-500">
+                      Vendor: {item.vendorName || "Unknown vendor"} · Plan:{" "}
+                      {item.plan || "Unknown"}
+                    </p>
+
+                    <p className="mt-1 text-xs text-gray-500">
+                      Vendor email: {item.vendorEmail || "Unavailable"}
+                    </p>
+
+                    {item.stripeSubscriptionId && (
+                      <p className="mt-1 break-all text-xs text-gray-400">
+                        Subscription: {item.stripeSubscriptionId}
+                      </p>
+                    )}
+
                     <p className="mt-1 text-xs text-gray-400">
                       {item.createdAt
                         ? new Date(item.createdAt).toLocaleString()
@@ -258,7 +329,7 @@ export default function AdminTransactionsPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-4">
                     <p className="font-semibold text-[#354137]">
                       {money(item.amount, item.currency)}
                     </p>
@@ -277,9 +348,10 @@ export default function AdminTransactionsPage() {
       </section>
 
       {failed > 0 && (
-        <p className="text-sm text-gray-500">
+        <div className="flex items-center gap-2 text-sm text-gray-500">
+          <XCircle size={16} />
           {failed} failed transaction(s) currently displayed.
-        </p>
+        </div>
       )}
     </main>
   );
