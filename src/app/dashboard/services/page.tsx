@@ -257,18 +257,19 @@ export default function VendorServicesPage() {
                 key={service._id}
                 className="overflow-hidden rounded-2xl border border-[#eae6dd] bg-white shadow-sm transition hover:shadow-md"
               >
-                {service.images?.[0] ? (
-                  <img
-                    src={service.images[0]}
-                    alt={service.serviceName}
-                    className="h-52 w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-52 items-center justify-center bg-[#f3f0e9]">
-                    <Store className="h-12 w-12 text-[#ad8652]" />
-                  </div>
-                )}
-
+               <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#f3f0e9]">
+  {service.images?.[0] ? (
+    <img
+      src={service.images[0]}
+      alt={service.serviceName}
+      className="absolute inset-0 h-full w-full object-cover object-center"
+    />
+  ) : (
+    <div className="flex h-full w-full items-center justify-center">
+      <Store className="h-12 w-12 text-[#ad8652]" />
+    </div>
+  )}
+</div>
                 <div className="p-5 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>

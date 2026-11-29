@@ -12,6 +12,7 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { uploadImage } from "@/lib/upload-image";
 
 const API_URL = "http://localhost:5001";
 
@@ -34,10 +35,11 @@ export default function AddServicePage() {
     description: "",
     price: "",
     location: "",
-    images: "",
   });
 
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -72,19 +74,37 @@ export default function AddServicePage() {
     event.preventDefault();
     setError("");
 
-    const imageList = form.images
-      .split("\n")
-      .map((image) => image.trim())
-      .filter(Boolean);
+    if (
+      imageFiles.some(
+        (file) =>
+          !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+      )
+    ) {
+      setError("Only JPG, PNG, and WebP images are allowed.");
+      return;
+    }
 
-    if (imageList.some((image) => !/^https?:\/\/.+/i.test(image))) {
-      setError("Please enter valid image URLs, one per line.");
+    if (imageFiles.some((file) => file.size > 5 * 1024 * 1024)) {
+      setError("Each image must be smaller than 5 MB.");
       return;
     }
 
     setSaving(true);
 
     try {
+      const uploadedImages: string[] = [];
+
+      if (imageFiles.length > 0) {
+        setUploading(true);
+
+        for (const file of imageFiles) {
+          const imageUrl = await uploadImage(file);
+          uploadedImages.push(imageUrl);
+        }
+
+        setUploading(false);
+      }
+
       const response = await fetch(`${API_URL}/api/services`, {
         method: "POST",
         credentials: "include",
@@ -97,24 +117,25 @@ export default function AddServicePage() {
           description: form.description.trim(),
           price: Number(form.price),
           location: form.location.trim(),
-          images: imageList,
+          images: uploadedImages,
         }),
       });
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(result.message || "Could not create service");
+        throw new Error(result.message || "Could not create service.");
       }
 
       router.push("/dashboard/services");
       router.refresh();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Something went wrong"
+        err instanceof Error ? err.message : "Something went wrong."
       );
     } finally {
       setSaving(false);
+      setUploading(false);
     }
   };
 
@@ -262,24 +283,67 @@ export default function AddServicePage() {
           </div>
 
           <div>
-            <label className={labelStyle} htmlFor="images">
-              Service Image URLs
+            <label className={labelStyle} htmlFor="serviceImages">
+              Service Images
             </label>
+
             <div className="mt-2 flex items-center gap-2 text-xs text-[#85877f]">
               <ImagePlus size={15} className="text-[#ad8652]" />
-              Enter one image URL per line.
+              Upload images directly from your device.
             </div>
-            <textarea
-              id="images"
-              name="images"
-              value={form.images}
-              onChange={handleChange}
-              className={`${inputStyle} min-h-24 resize-y`}
-              placeholder={"https://example.com/image1.jpg\nhttps://example.com/image2.jpg"}
+
+            <input
+              id="serviceImages"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={(event) => {
+                const files = Array.from(event.target.files || []);
+
+                if (
+                  files.some(
+                    (file) =>
+                      !["image/jpeg", "image/png", "image/webp"].includes(
+                        file.type
+                      )
+                  )
+                ) {
+                  setError("Only JPG, PNG, and WebP images are allowed.");
+                  event.target.value = "";
+                  return;
+                }
+
+                if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+                  setError("Each image must be smaller than 5 MB.");
+                  event.target.value = "";
+                  return;
+                }
+
+                setError("");
+                setImageFiles(files);
+              }}
+              className={inputStyle}
             />
+
             <p className="mt-2 text-xs text-[#85877f]">
-              Image uploads through ImgBB will be integrated in a later step.
+              JPG, PNG, or WebP. Maximum 5 MB per image. You can select multiple images.
             </p>
+
+            {imageFiles.length > 0 && (
+              <div className="mt-3 rounded-lg bg-[#faf7f0] p-3">
+                <p className="mb-2 text-sm font-medium text-[#526b53]">
+                  {imageFiles.length} image(s) selected:
+                </p>
+                {imageFiles.map((file, index) => (
+                  <p
+                    key={`${file.name}-${index}`}
+                    className="truncate text-xs text-[#85877f]"
+                  >
+                    {file.name}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="rounded-xl border border-[#eee4d0] bg-[#faf7f0] p-4">
@@ -316,7 +380,11 @@ export default function AddServicePage() {
               ) : (
                 <Plus size={17} />
               )}
-              {saving ? "Submitting..." : "Submit Service"}
+              {saving
+                ? uploading
+                  ? "Uploading images..."
+                  : "Submitting..."
+                : "Submit Service"}
             </button>
           </div>
         </form>
