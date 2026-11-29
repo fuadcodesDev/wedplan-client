@@ -540,13 +540,13 @@ export default function DashboardPage() {
                           <p className="text-sm font-medium text-gray-500">
                             {item.title}
                           </p>
-                          <p className="mt-3 text-3xl font-semibold text-[#303B32]">
-                            {adminStatsLoading
-                              ? "..."
-                              : value !== null
-                                ? value.toLocaleString()
-                                : "—"}
-                          </p>
+                         <p className="mt-3 text-3xl font-semibold text-[#303B32]">
+  {adminStatsLoading
+    ? "..."
+    : value != null
+      ? value.toLocaleString()
+      : "—"}
+</p>
                         </div>
 
                         <div className="rounded-xl bg-[#F2EEE6] p-3 text-[#A47D52]">

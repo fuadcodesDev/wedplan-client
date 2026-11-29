@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, UserRound, Save } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { uploadImage } from "@/lib/upload-image";
 
 type ProfileUser = {
   name: string;
@@ -21,7 +22,9 @@ export default function ProfilePage() {
 
   const [name, setName] = useState("");
   const [image, setImage] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -53,9 +56,17 @@ export default function ProfilePage() {
     setSaving(true);
 
     try {
+      let imageUrl = image.trim();
+
+      if (imageFile) {
+        setUploading(true);
+        imageUrl = await uploadImage(imageFile);
+        setUploading(false);
+      }
+
       const result = await authClient.updateUser({
         name: name.trim(),
-        image: image.trim() || undefined,
+        image: imageUrl || undefined,
       });
 
       if (result.error) {
@@ -63,12 +74,20 @@ export default function ProfilePage() {
         return;
       }
 
+      setImage(imageUrl);
+      setImageFile(null);
       setMessage("Your profile was updated successfully.");
+
       await authClient.getSession();
-    } catch {
-      setError("Something went wrong. Please try again.");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
     } finally {
       setSaving(false);
+      setUploading(false);
     }
   }
 
@@ -172,13 +191,48 @@ export default function ProfilePage() {
                 id="image"
                 type="url"
                 value={image}
-                onChange={(e) => setImage(e.target.value)}
+                onChange={(e) => {
+                  setImage(e.target.value);
+                  setImageFile(null);
+                }}
                 placeholder="Paste your profile image URL"
                 className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-[#8B6B4A]"
               />
+            </div>
+
+            <div>
+              <label
+                htmlFor="profileImageFile"
+                className="mb-2 block text-sm font-medium text-gray-700"
+              >
+                Upload Profile Picture
+              </label>
+              <input
+                id="profileImageFile"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] || null;
+
+                  if (file && file.size > 5 * 1024 * 1024) {
+                    setError("The image must be smaller than 5 MB.");
+                    e.target.value = "";
+                    return;
+                  }
+
+                  setError("");
+                  setImageFile(file);
+                }}
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm"
+              />
               <p className="mt-1 text-xs text-gray-400">
-                ImgBB image uploading will be connected next.
+                JPG, PNG, or WebP. Maximum file size: 5 MB.
               </p>
+              {imageFile && (
+                <p className="mt-2 text-sm text-[#526B57]">
+                  Selected: {imageFile.name}
+                </p>
+              )}
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2">
@@ -225,7 +279,11 @@ export default function ProfilePage() {
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#526B57] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#405744] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               <Save size={17} />
-              {saving ? "Saving..." : "Save Changes"}
+              {saving
+                ? uploading
+                  ? "Uploading image..."
+                  : "Saving..."
+                : "Save Changes"}
             </button>
           </form>
         </div>
