@@ -4,7 +4,11 @@ WedPlan is a full-stack wedding planning platform that connects customers with w
 
 ## Live Website
 
-**Live URL:** [Add your deployed website URL]
+**Production URL:** https://wedplan-client-pink.vercel.app/
+
+**Backend API:** https://wedplan-server-b3ex.onrender.com
+
+**Backend Health Check:** https://wedplan-server-b3ex.onrender.com/api/health
 
 ## GitHub Repositories
 
@@ -54,33 +58,33 @@ WedPlan is a full-stack wedding planning platform that connects customers with w
 - View platform transactions.
 
 ### Payment and Subscription
-- Stripe Checkout integration for Premium subscriptions.
-- Server-side payment processing.
-- Webhook-based payment verification.
-- Subscription management.
+- Stripe Checkout integration has been developed for Premium subscriptions.
+- Server-side payment processing and webhook support are included in the codebase.
+- **Stripe payments are not currently configured for the live deployment.** A working live payment flow has therefore not been verified.
 
 ## Technology Stack
 
-**Frontend**
+### Frontend
 - Next.js
 - React
 - TypeScript
 - Tailwind CSS
-- ShadCN UI
+- Base UI
+- Lucide Icons
 - Motion
 
-**Backend**
+### Backend
 - Node.js
 - Express.js
 - TypeScript
 - MongoDB
 - Better Auth
 
-**External Services**
+### External Services
 - MongoDB Atlas
-- Stripe
 - Google OAuth
 - ImgBB
+- Stripe integration (not configured for live payments)
 
 ## Project Structure
 
@@ -94,7 +98,6 @@ wedplan-client/
 │   ├── app/
 │   ├── components/
 │   └── lib/
-├── .env.local
 ├── package.json
 └── README.md
 ```
@@ -110,7 +113,6 @@ wedplan-server/
 │   ├── routes/
 │   ├── services/
 │   └── utils/
-├── .env
 ├── package.json
 └── README.md
 ```
@@ -121,9 +123,8 @@ wedplan-server/
 - Node.js
 - npm
 - MongoDB Atlas account
-- Google OAuth credentials
-- Stripe account
-- ImgBB API key
+- Google OAuth credentials (for Google authentication)
+- ImgBB API key (for image uploads)
 
 ### 1. Clone the repositories
 
@@ -164,10 +165,10 @@ npm install
 
 Create a `.env.local` file in the client root directory.
 
-Add:
+For local development, add:
 
 ```env
-NEXT_PUBLIC_API_URL=https://wedplan-server-b3ex.onrender.com
+NEXT_PUBLIC_API_URL=http://localhost:5001
 ```
 
 Start the frontend:
@@ -190,10 +191,10 @@ Visit:
 http://localhost:3001
 ```
 
-The backend runs at:
+The local backend API runs at:
 
 ```text
-https://wedplan-server-b3ex.onrender.com
+http://localhost:5001
 ```
 
 ## Environment Variables
@@ -202,7 +203,7 @@ Never commit actual API keys, passwords, database credentials, or secret values 
 
 ### Server `.env`
 
-Configure these variables with your own credentials:
+For local development, configure:
 
 ```env
 PORT=5001
@@ -210,70 +211,4 @@ CLIENT_URL=http://localhost:3001
 
 MONGODB_URI=your_mongodb_connection_string
 
-BETTER_AUTH_SECRET=your_secure_auth_secret
-BETTER_AUTH_URL=https://wedplan-server-b3ex.onrender.com
-
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-
-STRIPE_SECRET_KEY=your_stripe_secret_key
-STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
-STRIPE_PRICE_ID=your_stripe_price_id
-
-IMGBB_API_KEY=your_imgbb_api_key
-```
-
-### Client `.env.local`
-
-```env
-NEXT_PUBLIC_API_URL=https://wedplan-server-b3ex.onrender.com
-```
-
-For production, replace localhost URLs with the actual deployed frontend and backend URLs.
-
-## Database
-
-WedPlan uses MongoDB for application data.
-
-The main business data includes:
-
-- **Users:** Authentication and user profile information, managed through Better Auth.
-- **Services:** Wedding service information, vendor references, prices, images, and approval status.
-- **Bookings:** Customer booking requests and booking statuses.
-- **Transactions:** Subscription payment and transaction records.
-
-## Deployment Guidelines
-
-### Frontend
-The Next.js application can be deployed using Vercel or another compatible hosting provider.
-
-### Backend
-The Express.js API can be deployed using Render or another Node.js-compatible hosting provider.
-
-### Production Configuration
-Before deployment:
-
-1. Configure production environment variables.
-2. Update the frontend API URL.
-3. Update Better Auth's production URL and trusted origins.
-4. Configure Google OAuth production origins and callback URL.
-5. Configure Stripe production webhook endpoint and secrets.
-6. Configure MongoDB Atlas network access.
-7. Confirm that frontend and backend CORS settings allow the production frontend.
-8. Test authentication, protected routes, bookings, image uploads, and payments.
-9. Verify that refreshing private routes works correctly.
-
-## Security
-
-- Environment variables are used for sensitive credentials.
-- Protected APIs verify authenticated users and their roles.
-- Resource ownership is checked for protected operations.
-- Admin registration is not available through public signup.
-- Stripe payment confirmation must be verified on the server through webhooks.
-- Blocked users should not access protected platform features.
-
-## Author
-
-Developed as part of **Assignment**
-
-**Project:** WedPlan — Wedding Planning Platform
+BETTER_AUTH_SECRET=your_secure_auth
