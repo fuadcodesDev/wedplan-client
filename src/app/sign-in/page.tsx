@@ -13,6 +13,16 @@ export default function SignInPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  function getRedirectTo() {
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("redirect");
+
+    return requested?.startsWith("/") && !requested.startsWith("//")
+      ? requested
+      : "/";
+  }
 
   async function handleSignIn(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -30,15 +40,32 @@ export default function SignInPage() {
         return;
       }
 
-      const params = new URLSearchParams(window.location.search);
-      const redirectTo = params.get("redirect") || "/";
-
-      router.push(redirectTo);
+      router.push(getRedirectTo());
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    setError("");
+    setGoogleLoading(true);
+
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}${getRedirectTo()}`,
+      });
+
+      if (result.error) {
+        setError(result.error.message || "Google sign-in failed.");
+        setGoogleLoading(false);
+      }
+    } catch {
+      setError("Unable to sign in with Google. Please try again.");
+      setGoogleLoading(false);
     }
   }
 
@@ -57,6 +84,21 @@ export default function SignInPage() {
           <p className="mt-2 text-sm text-gray-500">
             Sign in to continue planning your perfect wedding.
           </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleGoogleSignIn}
+          disabled={loading || googleLoading}
+          className="w-full rounded-lg border border-gray-300 px-4 py-3 font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-60"
+        >
+          {googleLoading ? "Connecting to Google..." : "Continue with Google"}
+        </button>
+
+        <div className="my-6 flex items-center gap-3">
+          <div className="h-px flex-1 bg-gray-200" />
+          <span className="text-xs text-gray-400">OR</span>
+          <div className="h-px flex-1 bg-gray-200" />
         </div>
 
         <form onSubmit={handleSignIn} className="space-y-5">
@@ -106,7 +148,7 @@ export default function SignInPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || googleLoading}
             className="w-full rounded-lg bg-[#8B6B4A] px-4 py-3 font-medium text-white transition hover:bg-[#725638] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Signing in..." : "Sign In"}
